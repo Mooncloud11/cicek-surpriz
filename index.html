@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>seni seviyorum güzelim</title>
+  <meta name="description" content="seni seviyorum güzelim :) senden güzel olmasalar da böyle bir buket vermek istedim sana" />
+  <meta property="og:title" content="sana küçük bir sürpriz 🌸" />
+  <meta property="og:description" content="asla solmayan çiçekler..." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0609'/%3E%3Cg transform='translate(32 32)'%3E%3Cellipse rx='7' ry='18' fill='%23ec5a96' transform='rotate(0)'/%3E%3Cellipse rx='7' ry='18' fill='%23f48fb1' transform='rotate(60)'/%3E%3Cellipse rx='7' ry='18' fill='%23ec5a96' transform='rotate(120)'/%3E%3Cellipse rx='7' ry='18' fill='%23f48fb1' transform='rotate(180)'/%3E%3Cellipse rx='7' ry='18' fill='%23ec5a96' transform='rotate(240)'/%3E%3Cellipse rx='7' ry='18' fill='%23f48fb1' transform='rotate(300)'/%3E%3Ccircle r='6' fill='%23fff3b0'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="stage" aria-label="3 boyutlu dijital çiçek buketi">
+    <canvas id="bouquet-canvas"></canvas>
+
+    <!-- Subtle hint -->
+    <div id="hint-pill" class="hint-pill" aria-hidden="true">
+      döndürmek için sürükle · harfleri görmek için yakınlaştır
+    </div>
+
+    <!-- Minimal zoom & reset controls -->
+    <div class="controls" role="group" aria-label="Görünüm kontrolleri">
+      <button id="btn-zoom-in" class="ctrl-btn" type="button" title="Yakınlaştır" aria-label="Yakınlaştır">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="12" y1="6" x2="12" y2="18" />
+          <line x1="6" y1="12" x2="18" y2="12" />
+        </svg>
+      </button>
+      <button id="btn-zoom-out" class="ctrl-btn" type="button" title="Uzaklaştır" aria-label="Uzaklaştır">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="6" y1="12" x2="18" y2="12" />
+        </svg>
+      </button>
+      <button id="btn-reset" class="ctrl-btn" type="button" title="Görünümü sıfırla" aria-label="Görünümü sıfırla">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7" />
+          <path d="M4 4.5v4.2h4.2" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="fallback-note" class="fallback-note" hidden>
+      Tarayıcınızda WebGL desteklenmiyor. Lütfen güncel bir tarayıcıyla açın.
+    </div>
+  </main>
+
+  <script src="bouquet.js"></script>
+</body>
+</html>
