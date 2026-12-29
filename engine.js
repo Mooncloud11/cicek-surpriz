@@ -224,9 +224,13 @@
       float order = aMeta.z;
       float grp = aMeta.w;
 
-      // Normalize tag group (4 or 5) vs butterfly slots (1-3, 11-13, 21-23)
+      // Normalize tag group (4-5), butterfly slots (1-3, 11-13, 21-23),
+      // drifting petals (30), twinkling stardust (31), and background moon (32)
       float isTag = step(3.5, grp) * step(grp, 5.5);
-      float isBf = step(0.5, grp) * (1.0 - isTag);
+      float isBf = step(0.5, grp) * step(grp, 25.0) * (1.0 - isTag);
+      float isPetal = step(29.5, grp) * step(grp, 30.5);
+      float isSparkle = step(30.5, grp) * step(grp, 31.5);
+      float isMoon = step(31.5, grp) * step(grp, 32.5);
       vGroup = grp;
 
       float revealT = smoothstep(order * 0.72, order * 0.72 + 0.28, uReveal);
@@ -234,7 +238,8 @@
       float visT = revealT * (1.0 - dissolveT);
 
       vec3 worldPos = aPos;
-      vec3 worldNrm = normalize(aNrm);
+      vec3 worldNrm = isPetal + isSparkle > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(aNrm);
+      float ambientLight = 1.0;
 
       if (isBf > 0.5) {
         if (grp < 3.5) {
@@ -249,10 +254,29 @@
         float cs = cos(uTagSway);
         float ss = sin(uTagSway);
         worldPos = uTagOrigin + vec3(rel.x * cs - rel.y * ss, rel.x * ss + rel.y * cs, rel.z);
+      } else if (isPetal > 0.5) {
+        // Drifting 3D sakura petals (aNrm: x=fallSpeed, y=phase, z=swayAmp)
+        float fallY = mod(aPos.y - uTime * aNrm.x + 2.6, 5.4) - 2.6;
+        float ph = uTime * (0.85 + aNrm.x * 1.4) + aNrm.y;
+        worldPos.x = aPos.x + sin(ph) * aNrm.z + cos(ph * 0.42) * aNrm.z * 0.35;
+        worldPos.y = fallY;
+        worldPos.z = aPos.z + cos(ph * 0.78) * aNrm.z * 0.6;
+        float edgeFade = smoothstep(-2.6, -1.8, fallY) * (1.0 - smoothstep(2.0, 2.8, fallY));
+        visT *= edgeFade;
+        ambientLight = 0.84 + 0.34 * sin(ph * 2.1);
+      } else if (isSparkle > 0.5) {
+        // Twinkling stardust / firefly motes (aNrm: x=twinkleSpeed, y=phase, z=driftAmp)
+        float sp = uTime * aNrm.x + aNrm.y;
+        worldPos.x = aPos.x + sin(sp * 0.48) * aNrm.z;
+        worldPos.y = aPos.y + cos(sp * 0.36) * aNrm.z * 0.9;
+        worldPos.z = aPos.z + sin(sp * 0.32 + 1.4) * aNrm.z * 0.5;
+        float tw = 0.22 + 0.78 * pow(0.5 + 0.5 * sin(sp), 2.2);
+        visT *= tw;
+        ambientLight = 0.95 + 0.55 * tw;
       }
 
-      // Gentle alive sway on flowers & stems
-      if (isTag < 0.5 && isBf < 0.5) {
+      // Gentle alive sway on flowers & branches (not on tag, butterflies, petals, sparkles, or moon)
+      if (isTag < 0.5 && isBf < 0.5 && isPetal < 0.5 && isSparkle < 0.5 && isMoon < 0.5) {
         float sway = 0.018 * smoothstep(-1.5, 1.5, worldPos.y);
         worldPos.x += sin(uTime * 0.9 + worldPos.y * 1.4) * sway;
         worldPos.z += cos(uTime * 0.75 + worldPos.x * 1.1) * sway * 0.7;
@@ -267,8 +291,8 @@
       }
 
       // 3D velvety lighting
-      float light = 1.0;
-      if (isTag < 0.5) {
+      float light = ambientLight;
+      if (isTag < 0.5 && isPetal < 0.5 && isSparkle < 0.5 && isMoon < 0.5) {
         vec3 keyDir = normalize(vec3(0.45, 0.75, 0.78));
         vec3 fillDir = normalize(vec3(-0.7, 0.25, 0.45));
         vec3 rimDir = normalize(vec3(-0.2, 0.65, -0.85));
@@ -282,9 +306,11 @@
           float flapLit = grp < 3.5 ? uBf0Flap : (grp < 13.5 ? uBf1Flap : uBf2Flap);
           light = 0.88 + 0.32 * sin(flapLit * 1.5 + worldPos.x * 2.0);
         }
+      } else if (isMoon > 0.5) {
+        light = 0.94;
       }
 
-      vColor = isTag < 0.5 ? min(aCol * light, vec3(1.18)) : aCol;
+      vColor = isTag < 0.5 ? min(aCol * light, vec3(1.24)) : aCol;
       vAlpha = visT;
       vCamDist = uCamDist;
 
@@ -292,7 +318,7 @@
       float dissolveShrink = 1.0 - 0.48 * dissolveT;
       float halfSize = (grp > 4.5 && grp < 5.5)
         ? size * 0.52 * revealT * dissolveShrink
-        : isTag > 0.5
+        : (isTag > 0.5 || isMoon > 0.5 || isSparkle > 0.5)
           ? size * 0.5 * revealT * dissolveShrink
           : size * 0.5 * revealT * dissolveShrink * zoomScale;
 
@@ -352,6 +378,34 @@
       }
 
       float r = length(vLocal);
+
+      // Soft twinkling stardust / firefly motes (grp = 31)
+      if (vGroup > 30.5 && vGroup < 31.5) {
+        float letter = smoothstep(0.12, 0.5, glyph);
+        float halo = (1.0 - smoothstep(0.0, 0.78, r)) * 0.68;
+        float cov = max(letter, halo) * vAlpha;
+        if (cov < 0.14) discard;
+        gl_FragColor = vec4(vColor * (0.9 + 0.38 * letter), 1.0);
+        return;
+      }
+
+      // Ethereal background crescent moon micro-ASCII (grp = 32)
+      if (vGroup > 31.5) {
+        float letter = smoothstep(0.16, 0.54, glyph);
+        if (letter * vAlpha < 0.14) discard;
+        gl_FragColor = vec4(vColor * (0.78 + 0.32 * letter), 1.0);
+        return;
+      }
+
+      // Drifting 3D sakura petals (grp = 30)
+      if (vGroup > 29.5 && vGroup < 30.5) {
+        float letter = smoothstep(0.14, 0.52, glyph);
+        float centerFill = (1.0 - smoothstep(0.08, 0.68, r)) * 0.36;
+        if (max(letter, centerFill) * vAlpha < 0.14) discard;
+        gl_FragColor = vec4(mix(vColor * 0.78, vColor * 1.16, letter), 1.0);
+        return;
+      }
+
       float backStrength = smoothstep(6.2, 10.2, vCamDist);
       float disc = (1.0 - smoothstep(0.22, 0.72, r)) * backStrength;
       float letter = smoothstep(0.14, 0.56, glyph);
@@ -832,7 +886,8 @@
     }
 
     const elapsed = Math.max(0, now - flowerStartTime);
-    const reveal = smoothstep(0.04, 2.05, elapsed);
+    const revealDur = activeFlower.revealDuration || 2.05;
+    const reveal = smoothstep(0.04, revealDur, elapsed);
 
     // Gentle parallax sway around hero front view when idle
     if (!isDragging && !dockOpen && now - lastInteractTime > 4.5 && elapsed > 3.6) {
