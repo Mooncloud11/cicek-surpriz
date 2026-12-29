@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#000000" />
   <title>seni seviyorum güzelim</title>
-  <meta name="description" content="seni seviyorum güzelim :) senden güzel olmasalar da böyle bir buket vermek istedim sana" />
+  <meta name="description" content="asla solmayan dijital çiçek koleksiyonun — seni seviyorum güzelim :)" />
   <meta property="og:title" content="sana küçük bir sürpriz 🌸" />
   <meta property="og:description" content="asla solmayan çiçekler..." />
   <meta property="og:type" content="website" />
@@ -18,13 +18,35 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="stage" aria-label="3 boyutlu dijital çiçek buketi">
+  <main class="stage" aria-label="3 boyutlu dijital çiçek bahçesi">
     <canvas id="bouquet-canvas"></canvas>
 
-    <!-- Subtle hint -->
+    <!-- Subtle hint above the bottom dock -->
     <div id="hint-pill" class="hint-pill" aria-hidden="true">
       döndürmek için sürükle · harfleri görmek için yakınlaştır
     </div>
+
+    <!-- Collapsible bottom flower switcher dock -->
+    <nav id="flower-dock" class="flower-dock" aria-label="Çiçek seçimi">
+      <div id="dock-drawer" class="dock-drawer" aria-hidden="true">
+        <div id="dock-list" class="dock-list" role="listbox" aria-label="Çiçekler"></div>
+      </div>
+
+      <button
+        id="dock-toggle"
+        class="dock-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="dock-drawer"
+      >
+        <span id="dock-active-dot" class="dock-dot" aria-hidden="true"></span>
+        <span id="dock-active-name" class="dock-name">Çiçekler</span>
+        <span id="dock-unseen-dot" class="dock-unseen-dot" hidden aria-label="Yeni çiçek var"></span>
+        <svg class="dock-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 15 12 9 18 15" />
+        </svg>
+      </button>
+    </nav>
 
     <!-- Minimal zoom & reset controls -->
     <div class="controls" role="group" aria-label="Görünüm kontrolleri">
@@ -52,6 +74,9 @@
     </div>
   </main>
 
-  <script src="bouquet.js"></script>
+  <script src="lib/geometry.js"></script>
+  <script src="flowers/zambak-buketi.js"></script>
+  <script src="flowers/aycicegi-buketi.js"></script>
+  <script src="engine.js"></script>
 </body>
 </html>
