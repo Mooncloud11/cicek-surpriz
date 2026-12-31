@@ -225,12 +225,14 @@
       float grp = aMeta.w;
 
       // Normalize tag group (4-5), butterfly slots (1-3, 11-13, 21-23),
-      // drifting petals (30), twinkling stardust (31), and background moon (32)
+      // drifting petals/snow (30), twinkling lights/stardust (31),
+      // background moon (32), and distant firework starbursts (33)
       float isTag = step(3.5, grp) * step(grp, 5.5);
       float isBf = step(0.5, grp) * step(grp, 25.0) * (1.0 - isTag);
       float isPetal = step(29.5, grp) * step(grp, 30.5);
       float isSparkle = step(30.5, grp) * step(grp, 31.5);
       float isMoon = step(31.5, grp) * step(grp, 32.5);
+      float isFirework = step(32.5, grp) * step(grp, 33.5);
       vGroup = grp;
 
       float revealT = smoothstep(order * 0.72, order * 0.72 + 0.28, uReveal);
@@ -238,7 +240,7 @@
       float visT = revealT * (1.0 - dissolveT);
 
       vec3 worldPos = aPos;
-      vec3 worldNrm = isPetal + isSparkle > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(aNrm);
+      vec3 worldNrm = (isPetal + isSparkle + isFirework) > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(aNrm);
       float ambientLight = 1.0;
 
       if (isBf > 0.5) {
@@ -255,7 +257,7 @@
         float ss = sin(uTagSway);
         worldPos = uTagOrigin + vec3(rel.x * cs - rel.y * ss, rel.x * ss + rel.y * cs, rel.z);
       } else if (isPetal > 0.5) {
-        // Drifting 3D sakura petals (aNrm: x=fallSpeed, y=phase, z=swayAmp)
+        // Drifting 3D sakura petals / snow (aNrm: x=fallSpeed, y=phase, z=swayAmp)
         float fallY = mod(aPos.y - uTime * aNrm.x + 2.6, 5.4) - 2.6;
         float ph = uTime * (0.85 + aNrm.x * 1.4) + aNrm.y;
         worldPos.x = aPos.x + sin(ph) * aNrm.z + cos(ph * 0.42) * aNrm.z * 0.35;
@@ -265,7 +267,7 @@
         visT *= edgeFade;
         ambientLight = 0.84 + 0.34 * sin(ph * 2.1);
       } else if (isSparkle > 0.5) {
-        // Twinkling stardust / firefly motes (aNrm: x=twinkleSpeed, y=phase, z=driftAmp)
+        // Twinkling stardust / fairy lights (aNrm: x=twinkleSpeed, y=phase, z=driftAmp)
         float sp = uTime * aNrm.x + aNrm.y;
         worldPos.x = aPos.x + sin(sp * 0.48) * aNrm.z;
         worldPos.y = aPos.y + cos(sp * 0.36) * aNrm.z * 0.9;
@@ -273,10 +275,21 @@
         float tw = 0.22 + 0.78 * pow(0.5 + 0.5 * sin(sp), 2.2);
         visT *= tw;
         ambientLight = 0.95 + 0.55 * tw;
+      } else if (isFirework > 0.5) {
+        // Distant New Year firework starbursts (aPos=center, aNrm=velocity vector)
+        float burstSeed = fract(sin(dot(aPos.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        float cycle = mod(uTime * 0.26 + burstSeed * 4.0, 1.0);
+        float bt = clamp(cycle / 0.58, 0.0, 1.0);
+        float expand = 1.0 - pow(1.0 - bt, 2.4);
+        worldPos = aPos + aNrm * expand + vec3(0.0, -0.22 * bt * bt, 0.0);
+        float fwFade = smoothstep(0.0, 0.14, bt) * (1.0 - smoothstep(0.45, 1.0, bt)) * step(cycle, 0.58);
+        float shimmer = 0.72 + 0.28 * sin(uTime * 11.0 + charIdx * 2.1);
+        visT *= fwFade * shimmer;
+        ambientLight = 1.25;
       }
 
-      // Gentle alive sway on flowers & branches (not on tag, butterflies, petals, sparkles, or moon)
-      if (isTag < 0.5 && isBf < 0.5 && isPetal < 0.5 && isSparkle < 0.5 && isMoon < 0.5) {
+      // Gentle alive sway on flowers & branches (not on tag, butterflies, petals, sparkles, moon, or fireworks)
+      if (isTag < 0.5 && isBf < 0.5 && isPetal < 0.5 && isSparkle < 0.5 && isMoon < 0.5 && isFirework < 0.5) {
         float sway = 0.018 * smoothstep(-1.5, 1.5, worldPos.y);
         worldPos.x += sin(uTime * 0.9 + worldPos.y * 1.4) * sway;
         worldPos.z += cos(uTime * 0.75 + worldPos.x * 1.1) * sway * 0.7;
@@ -292,7 +305,7 @@
 
       // 3D velvety lighting
       float light = ambientLight;
-      if (isTag < 0.5 && isPetal < 0.5 && isSparkle < 0.5 && isMoon < 0.5) {
+      if (isTag < 0.5 && isPetal < 0.5 && isSparkle < 0.5 && isMoon < 0.5 && isFirework < 0.5) {
         vec3 keyDir = normalize(vec3(0.45, 0.75, 0.78));
         vec3 fillDir = normalize(vec3(-0.7, 0.25, 0.45));
         vec3 rimDir = normalize(vec3(-0.2, 0.65, -0.85));
@@ -318,7 +331,7 @@
       float dissolveShrink = 1.0 - 0.48 * dissolveT;
       float halfSize = (grp > 4.5 && grp < 5.5)
         ? size * 0.52 * revealT * dissolveShrink
-        : (isTag > 0.5 || isMoon > 0.5 || isSparkle > 0.5)
+        : (isTag > 0.5 || isMoon > 0.5 || isSparkle > 0.5 || isFirework > 0.5)
           ? size * 0.5 * revealT * dissolveShrink
           : size * 0.5 * revealT * dissolveShrink * zoomScale;
 
@@ -389,8 +402,18 @@
         return;
       }
 
+      // Distant New Year firework starbursts (grp = 33)
+      if (vGroup > 32.5) {
+        float letter = smoothstep(0.12, 0.48, glyph);
+        float halo = (1.0 - smoothstep(0.0, 0.74, r)) * 0.72;
+        float cov = max(letter, halo) * vAlpha;
+        if (cov < 0.14) discard;
+        gl_FragColor = vec4(vColor * (0.95 + 0.35 * letter), 1.0);
+        return;
+      }
+
       // Ethereal background crescent moon micro-ASCII (grp = 32)
-      if (vGroup > 31.5) {
+      if (vGroup > 31.5 && vGroup < 32.5) {
         float letter = smoothstep(0.16, 0.54, glyph);
         if (letter * vAlpha < 0.14) discard;
         gl_FragColor = vec4(vColor * (0.78 + 0.32 * letter), 1.0);
@@ -653,6 +676,10 @@
     dockDrawer.setAttribute("aria-hidden", String(!dockOpen));
     if (dockOpen) {
       hintPill.classList.add("is-faded");
+      const activeCard = dockList.querySelector(".flower-card.is-active");
+      if (activeCard && activeCard.scrollIntoView) {
+        activeCard.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
     }
   }
 
